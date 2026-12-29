@@ -4,130 +4,150 @@
 <head runat="server">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tab-isolated Web Forms Menu</title>
+    <title>Dynamic Multi-Level Navigation</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <style>
-        body { margin: 0; background: #f5f7fb; }
-        .app-sidebar { position: fixed; inset: 0 auto 0 0; width: 270px; overflow-y: auto; background: #1f2937; padding: 18px 12px; }
-        .app-brand { color: #fff; font-size: 1.2rem; font-weight: 700; padding: 8px 12px 20px; }
-        .menu-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #d1d5db; text-decoration: none; padding: 10px 12px; margin: 2px 0; border-radius: 7px; }
-        .menu-link:hover { color: #fff; background: #374151; }
-        .menu-link.active { color: #fff; background: #2563eb; }
-        .menu-children { display: none; margin-left: 12px; padding-left: 8px; border-left: 1px solid #4b5563; }
+        :root { --top-height: 68px; --nav-width: 270px; --nav-bg: #182235; --nav-text: #cbd5e1; --nav-active: #2563eb; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f6fa; color: #172033; }
+        .topbar { height: var(--top-height); position: fixed; inset: 0 0 auto 0; z-index: 1030; display: flex; align-items: center; gap: 20px; padding: 0 22px; background: #fff; border-bottom: 1px solid #e5e9f0; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
+        .brand { min-width: 190px; font-weight: 750; font-size: 1.08rem; color: #172033; }
+        .top-menu { display: flex; align-items: center; gap: 8px; overflow-x: auto; height: 100%; }
+        .top-menu-item { width: 48px; height: 48px; flex: 0 0 48px; border: 0; border-radius: 12px; background: transparent; color: #64748b; font-size: 1.35rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .top-menu-item:hover { background: #eef2ff; color: #1d4ed8; }
+        .top-menu-item.active { color: #fff; background: var(--nav-active); box-shadow: 0 4px 12px rgba(37,99,235,.22); }
+        .top-menu-item:focus-visible, .side-link:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        .layout { padding-top: var(--top-height); }
+        .left-sidebar { position: fixed; top: var(--top-height); bottom: 0; left: 0; width: var(--nav-width); overflow-y: auto; background: var(--nav-bg); padding: 20px 14px 28px; }
+        .sidebar-caption { color: #94a3b8; font-size: .72rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; padding: 0 12px 12px; }
+        .parent-menu-group { display: none; }
+        .parent-menu-group.active { display: block; }
+        .side-link { width: 100%; min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; margin: 3px 0; border: 0; border-radius: 8px; background: transparent; color: var(--nav-text); text-align: left; text-decoration: none; cursor: pointer; }
+        .side-link.level-two { font-weight: 700; }
+        .side-link.level-three { padding-left: 30px; font-size: .93rem; font-weight: 500; color: #cbd5e1; }
+        .side-link:hover { background: #29364d; color: #fff; }
+        .side-link.active { background: #263f70; color: #fff; }
+        .side-link-label { min-width: 0; }
+        .side-chevron { flex: 0 0 auto; font-size: .75rem; transition: transform .15s ease; }
+        .side-link[aria-expanded="true"] .side-chevron { transform: rotate(90deg); }
+        .menu-children { display: none; margin: 2px 0 8px 9px; padding-left: 7px; border-left: 1px solid #40506a; }
         .menu-children.is-expanded { display: block; }
-        .menu-chevron { font-size: .75rem; opacity: .8; }
-        .app-content { margin-left: 270px; padding: 24px; }
-        @media (max-width: 768px) {
-            .app-sidebar { position: relative; width: 100%; height: auto; max-height: 55vh; }
-            .app-content { margin-left: 0; }
+        .main-content { min-height: calc(100vh - var(--top-height)); margin-left: var(--nav-width); padding: 26px; }
+        @media (max-width: 767.98px) {
+            :root { --nav-width: 100%; --top-height: 64px; }
+            .topbar { gap: 10px; padding: 0 12px; }
+            .brand { min-width: 112px; font-size: .95rem; }
+            .top-menu-item { width: 42px; height: 42px; flex-basis: 42px; }
+            .left-sidebar { position: relative; top: auto; bottom: auto; width: 100%; max-height: 45vh; }
+            .main-content { margin-left: 0; padding: 18px; }
         }
     </style>
     <asp:ContentPlaceHolder ID="HeadContent" runat="server" />
 </head>
 <body>
 <form id="form1" runat="server">
-    <aside class="app-sidebar">
-        <div class="app-brand">My Application</div>
-        <nav aria-label="Main navigation">
-            <asp:Literal ID="litMenu" runat="server" />
+    <header class="topbar">
+        <div class="brand">My Application</div>
+        <nav class="top-menu" aria-label="Main modules">
+            <asp:Literal ID="litTopMenu" runat="server" />
         </nav>
-    </aside>
-    <main class="app-content">
-        <asp:ContentPlaceHolder ID="MainContent" runat="server" />
-    </main>
+    </header>
+    <div class="layout">
+        <aside class="left-sidebar" aria-label="Module navigation">
+            <div class="sidebar-caption">Navigation</div>
+            <asp:Literal ID="litSideMenu" runat="server" />
+        </aside>
+        <main class="main-content">
+            <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+        </main>
+    </div>
 </form>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 (function () {
-    // sessionStorage is scoped to this browser tab.
-    const storageKey = "WebFormsMenuState:" + "<%= ResolveUrl("~/") %>".toLowerCase();
+    // sessionStorage is isolated per browser tab. Do not move this state to ASP.NET Session/localStorage.
+    var storageKey = "DynamicThreeLevelMenu:" + ("<%= ResolveUrl("~/") %>").toLowerCase();
 
     function readState() {
         try {
-            const raw = sessionStorage.getItem(storageKey);
-            const value = raw ? JSON.parse(raw) : {};
+            var value = JSON.parse(sessionStorage.getItem(storageKey) || "{}");
             return {
-                selected: typeof value.selected === "string" ? value.selected : "",
+                selectedParent: typeof value.selectedParent === "string" ? value.selectedParent : "",
+                selectedMenu: typeof value.selectedMenu === "string" ? value.selectedMenu : "",
                 expanded: Array.isArray(value.expanded) ? value.expanded : []
             };
-        } catch (_) {
-            return { selected: "", expanded: [] };
+        } catch (e) {
+            return { selectedParent: "", selectedMenu: "", expanded: [] };
         }
     }
-
-    function writeState(state) {
-        sessionStorage.setItem(storageKey, JSON.stringify(state));
-    }
-
+    function writeState(state) { sessionStorage.setItem(storageKey, JSON.stringify(state)); }
     function applyState() {
-        const state = readState();
-
-        document.querySelectorAll(".menu-link[data-menu-id]").forEach(function (link) {
-            const isSelected = link.dataset.menuId === state.selected;
-            link.classList.toggle("active", isSelected);
-            if (isSelected) link.setAttribute("aria-current", "page");
+        var state = readState();
+        var topItems = document.querySelectorAll(".top-menu-item[data-parent-id]");
+        var groups = document.querySelectorAll(".parent-menu-group[data-parent-id]");
+        if (!state.selectedParent && topItems.length) state.selectedParent = topItems[0].getAttribute("data-parent-id");
+        topItems.forEach(function (item) {
+            var active = item.getAttribute("data-parent-id") === state.selectedParent;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        groups.forEach(function (group) {
+            group.classList.toggle("active", group.getAttribute("data-parent-id") === state.selectedParent);
+        });
+        document.querySelectorAll(".side-link[data-menu-id]").forEach(function (link) {
+            var active = link.getAttribute("data-menu-id") === state.selectedMenu;
+            link.classList.toggle("active", active);
+            if (active && link.getAttribute("href") !== "#") link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");
         });
-
         document.querySelectorAll(".menu-children[id]").forEach(function (panel) {
-            const expanded = state.expanded.indexOf(panel.id) !== -1;
+            var expanded = state.expanded.indexOf(panel.id) >= 0;
             panel.classList.toggle("is-expanded", expanded);
-            const trigger = document.querySelector('[data-target-panel="' + panel.id + '"]');
+            var trigger = document.querySelector('[data-target-panel="' + panel.id + '"]');
             if (trigger) trigger.setAttribute("aria-expanded", expanded ? "true" : "false");
         });
+        writeState(state);
     }
-
-    function ancestorPanelIds(element) {
-        const ids = [];
-        let panel = element.closest(".menu-children");
+    function addAncestorPanels(link, state) {
+        var panel = link.closest(".menu-children");
         while (panel) {
-            if (panel.id) ids.push(panel.id);
+            if (state.expanded.indexOf(panel.id) < 0) state.expanded.push(panel.id);
             panel = panel.parentElement ? panel.parentElement.closest(".menu-children") : null;
         }
-        return ids;
     }
-
     document.addEventListener("click", function (event) {
-        const link = event.target.closest(".menu-link");
-        if (!link) return;
-
-        const state = readState();
-        const menuId = link.dataset.menuId || "";
-        const targetId = link.dataset.targetPanel;
-
-        if (menuId) state.selected = menuId;
-
-        // Keep the selected item's ancestor groups open.
-        const ancestors = ancestorPanelIds(link);
-        ancestors.forEach(function (id) {
-            if (state.expanded.indexOf(id) === -1) state.expanded.push(id);
-        });
-
-        if (targetId) {
+        var top = event.target.closest(".top-menu-item[data-parent-id]");
+        if (top) {
             event.preventDefault();
-            const panel = document.getElementById(targetId);
-            if (panel) {
-                const willExpand = !panel.classList.contains("is-expanded");
-                panel.classList.toggle("is-expanded", willExpand);
-                if (willExpand) {
-                    if (state.expanded.indexOf(targetId) === -1) state.expanded.push(targetId);
-                } else {
-                    state.expanded = state.expanded.filter(function (id) {
-                        return id !== targetId && !id.startsWith(targetId + "__");
-                    });
-                }
-            }
-            writeState(state);
+            var topState = readState();
+            topState.selectedParent = top.getAttribute("data-parent-id");
+            topState.selectedMenu = "";
+            topState.expanded = [];
+            writeState(topState);
             applyState();
             return;
         }
-
-        writeState(state);
-        // Normal navigation continues. The next page load restores this tab's state.
+        var link = event.target.closest(".side-link[data-menu-id]");
+        if (!link) return;
+        var state = readState();
+        state.selectedParent = link.getAttribute("data-parent-id") || state.selectedParent;
+        state.selectedMenu = link.getAttribute("data-menu-id") || "";
+        addAncestorPanels(link, state);
+        var targetId = link.getAttribute("data-target-panel");
+        if (targetId) {
+            event.preventDefault();
+            var panel = document.getElementById(targetId);
+            if (panel) {
+                var expand = !panel.classList.contains("is-expanded");
+                if (expand && state.expanded.indexOf(targetId) < 0) state.expanded.push(targetId);
+                if (!expand) state.expanded = state.expanded.filter(function (id) { return id !== targetId; });
+            }
+            writeState(state);
+            applyState();
+        } else {
+            writeState(state); // normal page navigation continues
+        }
     });
-
-    document.addEventListener("DOMContentLoaded", applyState);
     applyState();
 })();
 </script>

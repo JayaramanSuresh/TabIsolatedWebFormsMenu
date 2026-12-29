@@ -119,6 +119,7 @@
     <Content Include="CreateUser.aspx" />
     <Content Include="Dashboard.aspx" />
     <Content Include="Database\MenuSchema.sql" />
+    <Content Include="Database\UpgradeExistingMenuSchema.sql" />
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="PurchaseReport.aspx" />
